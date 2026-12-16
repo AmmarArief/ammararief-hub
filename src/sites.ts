@@ -12,6 +12,7 @@ export interface ProjectSlide {
   stack: string[]
   icon: string
   backdrop: string
+  backdropVideo?: string
   backdropPosition?: string
 }
 
@@ -53,6 +54,7 @@ export const PROJECTS: ProjectSlide[] = [
     stack: ['Swift', 'macOS 14+', 'MIT'],
     icon: '/assets/floew-icon.png',
     backdrop: '/assets/cover-floew.jpg',
+    backdropVideo: '/assets/cover-floew.mp4',
     backdropPosition: 'center center',
   },
 ]

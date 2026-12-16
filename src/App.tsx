@@ -90,16 +90,35 @@ export default function App() {
     <div className="canvas-shell">
       {/* Full-bleed crossfading project backdrops */}
       <div className="canvas-backdrops" aria-hidden="true">
-        {PROJECTS.map((project, idx) => (
-          <img
-            key={project.id}
-            src={project.backdrop}
-            alt=""
-            className={`canvas-bg-img ${idx === activeIndex ? 'is-active' : ''}`}
-            style={{ objectPosition: project.backdropPosition ?? 'center center' }}
-            decoding="async"
-          />
-        ))}
+        {PROJECTS.map((project, idx) => {
+          const isActive = idx === activeIndex
+          if (project.backdropVideo) {
+            return (
+              <video
+                key={project.id}
+                src={project.backdropVideo}
+                poster={project.backdrop}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                className={`canvas-bg-img ${isActive ? 'is-active' : ''}`}
+                style={{ objectPosition: project.backdropPosition ?? 'center center' }}
+              />
+            )
+          }
+          return (
+            <img
+              key={project.id}
+              src={project.backdrop}
+              alt=""
+              className={`canvas-bg-img ${isActive ? 'is-active' : ''}`}
+              style={{ objectPosition: project.backdropPosition ?? 'center center' }}
+              decoding="async"
+            />
+          )
+        })}
         <div className="canvas-scrim" />
       </div>
 
