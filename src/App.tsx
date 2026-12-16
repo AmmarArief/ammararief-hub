@@ -121,7 +121,10 @@ export default function App() {
   const switchTo = useCallback((nextIdx: number) => {
     if (nextIdx === activeIndex) return
     if (deckRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      flipStateRef.current = Flip.getState(deckRef.current.querySelectorAll('.deck-card'))
+      flipStateRef.current = Flip.getState(
+        deckRef.current.querySelectorAll('.deck-card'),
+        { props: 'backgroundColor,borderRadius,boxShadow' },
+      )
     }
     setActiveIndex(nextIdx)
   }, [activeIndex])
@@ -223,12 +226,14 @@ export default function App() {
     }
 
     const ctx = gsap.context(() => {
-      // 1. Physical card layout morph via GSAP Flip
-      if (flipStateRef.current) {
+      // 1. Physical card layout + color morph via GSAP Flip (same persistent DOM nodes!)
+      if (flipStateRef.current && deckRef.current) {
         Flip.from(flipStateRef.current, {
-          duration: 0.52,
+          targets: deckRef.current.querySelectorAll('.deck-card'),
+          duration: 0.56,
           ease: 'power3.inOut',
-          simple: true,
+          scale: false,
+          prune: true,
         })
         flipStateRef.current = null
       }
@@ -254,14 +259,21 @@ export default function App() {
         { y: 0, opacity: 1, duration: 0.56, stagger: 0.06, ease: 'power4.out', overwrite: 'auto' },
       )
 
-      // 4. Expanded white card inner content stagger
+      // 4. Expanded white card inner content stagger (timed as card opens)
       gsap.fromTo(
         '.deck-card.is-expanded .gsap-stagger',
-        { y: 12, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.42, stagger: 0.045, ease: 'power3.out', overwrite: 'auto' },
+        { y: 10, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.36, delay: 0.14, stagger: 0.04, ease: 'power3.out', overwrite: 'auto' },
       )
 
-      // 5. Progress bar fill
+      // 5. Collapsed glass card inner content fade
+      gsap.fromTo(
+        '.deck-card.is-glass .glass-hit',
+        { opacity: 0 },
+        { opacity: 1, duration: 0.32, delay: 0.16, ease: 'power2.out', overwrite: 'auto' },
+      )
+
+      // 6. Progress bar fill
       if (progressFillRef.current) {
         gsap.to(progressFillRef.current, {
           width: `${progressPct}%`,
@@ -368,67 +380,63 @@ export default function App() {
           {PROJECTS.map((project, idx) => {
             const isActive = idx === activeIndex
 
-            if (isActive) {
-              return (
-                <article
-                  key={project.id}
-                  data-flip-id={`card-${project.id}`}
-                  role="tabpanel"
-                  className="deck-card is-expanded"
-                  aria-label={project.title}
-                >
-                  <div className="expanded-top gsap-stagger">
-                    <img className="expanded-icon" src={project.icon} alt="" width={36} height={36} />
-                    <span className="expanded-url">{project.urlLabel}</span>
-                  </div>
-
-                  <div className="expanded-body gsap-stagger">
-                    <h2 className="expanded-title">{project.title}</h2>
-                    <p className="expanded-desc">{project.description}</p>
-                  </div>
-
-                  <div className="expanded-divider gsap-stagger" />
-
-                  <div className="expanded-footer gsap-stagger">
-                    <div className="expanded-stack">
-                      {project.stack.map((item) => (
-                        <span key={item} className="expanded-tag">
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-
-                    <a
-                      className="expanded-cta"
-                      href={project.href}
-                      target={project.external ? '_blank' : undefined}
-                      rel={project.external ? 'noopener noreferrer' : undefined}
-                    >
-                      <span>Open</span>
-                      <ArrowIcon external={project.external} />
-                    </a>
-                  </div>
-                </article>
-              )
-            }
-
             return (
-              <button
+              <div
                 key={project.id}
                 data-flip-id={`card-${project.id}`}
-                type="button"
-                role="tab"
-                aria-selected={false}
-                className="deck-card is-glass"
-                onMouseEnter={() => switchTo(idx)}
-                onClick={() => switchTo(idx)}
+                className={`deck-card ${isActive ? 'is-expanded' : 'is-glass'}`}
               >
-                <img className="glass-icon" src={project.icon} alt="" width={34} height={34} />
-                <div className="glass-copy">
-                  <span className="glass-title">{project.title}</span>
-                  <span className="glass-sub">{project.shortLabel}</span>
-                </div>
-              </button>
+                {isActive ? (
+                  <div className="expanded-inner" role="tabpanel" aria-label={project.title}>
+                    <div className="expanded-top gsap-stagger">
+                      <img className="expanded-icon" src={project.icon} alt="" width={36} height={36} />
+                      <span className="expanded-url">{project.urlLabel}</span>
+                    </div>
+
+                    <div className="expanded-body gsap-stagger">
+                      <h2 className="expanded-title">{project.title}</h2>
+                      <p className="expanded-desc">{project.description}</p>
+                    </div>
+
+                    <div className="expanded-divider gsap-stagger" />
+
+                    <div className="expanded-footer gsap-stagger">
+                      <div className="expanded-stack">
+                        {project.stack.map((item) => (
+                          <span key={item} className="expanded-tag">
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+
+                      <a
+                        className="expanded-cta"
+                        href={project.href}
+                        target={project.external ? '_blank' : undefined}
+                        rel={project.external ? 'noopener noreferrer' : undefined}
+                      >
+                        <span>Open</span>
+                        <ArrowIcon external={project.external} />
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={false}
+                    className="glass-hit"
+                    onMouseEnter={() => switchTo(idx)}
+                    onClick={() => switchTo(idx)}
+                  >
+                    <img className="glass-icon" src={project.icon} alt="" width={34} height={34} />
+                    <div className="glass-copy">
+                      <span className="glass-title">{project.title}</span>
+                      <span className="glass-sub">{project.shortLabel}</span>
+                    </div>
+                  </button>
+                )}
+              </div>
             )
           })}
         </div>
