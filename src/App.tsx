@@ -278,43 +278,41 @@ export default function App() {
       return
     }
 
-    const ctx = gsap.context(() => {
-      // 1. Synchronized GSAP card expand / collapse with zero text reflow
-      applyCardTargets(false)
+    // 1. Synchronized GSAP card expand / collapse with zero text reflow
+    //    (Do NOT revert on activeIndex change — keep current values as the
+    //    starting point so both Portfolio -> Floew and Floew -> Portfolio animate!)
+    applyCardTargets(false)
 
-      // 2. Full-bleed backdrop crossfade + subtle depth settle
-      gsap.to(`.canvas-bg-img:not([data-slide="${activeIndex}"])`, {
-        opacity: 0,
-        scale: 1.04,
-        duration: 0.72,
-        ease: 'power2.out',
+    // 2. Full-bleed backdrop crossfade + subtle depth settle
+    gsap.to(`.canvas-bg-img:not([data-slide="${activeIndex}"])`, {
+      opacity: 0,
+      scale: 1.04,
+      duration: 0.72,
+      ease: 'power2.out',
+      overwrite: 'auto',
+    })
+    gsap.fromTo(
+      `.canvas-bg-img[data-slide="${activeIndex}"]`,
+      { scale: 1.045 },
+      { opacity: 1, scale: 1, duration: 0.82, ease: 'power3.out', overwrite: 'auto' },
+    )
+
+    // 3. Split-line headline entrance
+    gsap.fromTo(
+      '.canvas-headline-line',
+      { y: 26, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.54, stagger: 0.06, ease: 'power4.out', overwrite: 'auto' },
+    )
+
+    // 4. Progress bar fill
+    if (progressFillRef.current) {
+      gsap.to(progressFillRef.current, {
+        width: `${progressPct}%`,
+        duration: 0.48,
+        ease: 'power3.out',
         overwrite: 'auto',
       })
-      gsap.fromTo(
-        `.canvas-bg-img[data-slide="${activeIndex}"]`,
-        { scale: 1.045 },
-        { opacity: 1, scale: 1, duration: 0.82, ease: 'power3.out', overwrite: 'auto' },
-      )
-
-      // 3. Split-line headline entrance
-      gsap.fromTo(
-        '.canvas-headline-line',
-        { y: 26, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.54, stagger: 0.06, ease: 'power4.out', overwrite: 'auto' },
-      )
-
-      // 4. Progress bar fill
-      if (progressFillRef.current) {
-        gsap.to(progressFillRef.current, {
-          width: `${progressPct}%`,
-          duration: 0.48,
-          ease: 'power3.out',
-          overwrite: 'auto',
-        })
-      }
-    }, shell)
-
-    return () => ctx.revert()
+    }
   }, [activeIndex])
 
   useEffect(() => {
