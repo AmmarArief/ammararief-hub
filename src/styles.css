@@ -197,30 +197,31 @@ body {
 }
 
 .deck-card {
+  position: relative;
+  flex: none;
   overflow: hidden;
-  will-change: transform, width, height;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(22px) saturate(1.45);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  box-shadow:
+    0 24px 56px -14px rgba(0, 0, 0, 0.45),
+    0 4px 14px rgba(0, 0, 0, 0.16);
 }
 
 /* Expanded solid white spotlight card */
 .deck-card.is-expanded {
-  flex: 0 0 min(460px, 100%);
-  min-height: 238px;
-  display: flex;
-  flex-direction: column;
-  padding: 24px 26px 20px;
-  border-radius: 22px;
-  background: #ffffff;
   color: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow:
-    0 28px 64px -14px rgba(0, 0, 0, 0.52),
-    0 4px 16px rgba(0, 0, 0, 0.16);
 }
 
 .expanded-inner {
+  position: absolute;
+  inset: 0;
+  width: 460px;
+  height: 238px;
   display: flex;
   flex-direction: column;
-  flex: 1;
+  padding: 24px 26px 20px;
+  color: #111827;
 }
 
 .expanded-top {
@@ -319,26 +320,18 @@ body {
 
 /* Inactive frosted-glass square cards */
 .deck-card.is-glass {
-  flex: 0 0 184px;
-  height: 162px;
-  display: flex;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(22px) saturate(1.45);
-  -webkit-backdrop-filter: blur(22px) saturate(1.45);
   color: #ffffff;
-  transition: background 220ms ease, border-color 220ms ease;
 }
 
 .deck-card.is-glass:hover {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.4);
+  border-color: rgba(255, 255, 255, 0.42);
 }
 
 .glass-hit {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
+  width: 184px;
+  height: 162px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -346,7 +339,7 @@ body {
   padding: 18px;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: #ffffff;
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -459,19 +452,30 @@ body {
   }
 
   .deck-card.is-expanded {
-    flex: none;
-    width: 100%;
-    min-height: 0;
-    padding: 18px 18px 16px;
-  }
-
-  .deck-card.is-glass {
-    flex: none;
     width: 100%;
     height: auto;
   }
 
+  .deck-card.is-expanded .expanded-inner {
+    position: relative;
+    width: 100%;
+    height: auto;
+    padding: 18px 18px 16px;
+  }
+
+  .deck-card.is-glass {
+    width: 100%;
+    height: 62px;
+  }
+
+  .deck-card.is-glass .expanded-inner {
+    display: none;
+  }
+
   .glass-hit {
+    position: relative;
+    width: 100%;
+    height: 100%;
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
