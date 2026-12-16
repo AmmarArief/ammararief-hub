@@ -8,10 +8,10 @@ export interface ProjectSlide {
   description: string
   urlLabel: string
   href: string
+  repo?: string
   external?: boolean
   stack: string[]
-  icon?: string
-  monogram?: { text: string; bg: string }
+  icon: string
   backdrop: string
   backdropVideo?: string
   backdropPosition?: string
@@ -34,6 +34,7 @@ export const PROJECTS: ProjectSlide[] = [
       'Personal macOS-style desktop portfolio showcasing web platforms, native tools, terminal shell, and engineering work from Makassar.',
     urlLabel: 'portfolio.ammararief.dev',
     href: 'https://portfolio.ammararief.dev',
+    repo: 'https://github.com/AmmarArief/ammararief-dev',
     external: true,
     stack: ['React 19', 'TypeScript', 'Cloudflare'],
     icon: '/assets/portfolio-icon.png',
@@ -51,6 +52,7 @@ export const PROJECTS: ProjectSlide[] = [
       'Native Swift menu bar cockpit for MacBook — Fast Launch workspaces, Agent Radar, Sound Studio with live Menu Bar Lyrics, and Keep Awake.',
     urlLabel: 'ammararief.dev/floew.site/',
     href: 'https://ammararief.dev/floew.site/',
+    repo: 'https://github.com/AmmarArief/Floew',
     external: false,
     stack: ['Swift', 'macOS 14+', 'MIT'],
     icon: '/assets/floew-icon.png',
@@ -69,6 +71,7 @@ export const PROJECTS: ProjectSlide[] = [
       'Self-hosted boarding-house management dashboard unifying room occupancy maps, monthly invoices, cashflow reports, and WhatsApp reminders.',
     urlLabel: 'kostku-demo.marprojector.workers.dev',
     href: 'https://kostku-demo.marprojector.workers.dev',
+    repo: 'https://github.com/AmmarArief/kostku-template',
     external: true,
     stack: ['Next.js 16', 'TypeScript', 'Cloudflare D1'],
     icon: '/assets/kostku-icon.png',
@@ -87,6 +90,7 @@ export const PROJECTS: ProjectSlide[] = [
       'Full-stack food delivery platform and admin dashboard built with TanStack Start, end-to-end type-safe tRPC APIs, Drizzle ORM, and Cloudflare D1.',
     urlLabel: 'delisert.me',
     href: 'https://delisert.me',
+    repo: 'https://github.com/AmmarArief/Delisert.mks',
     external: true,
     stack: ['TanStack Start', 'tRPC', 'Cloudflare D1'],
     icon: '/assets/delisert-icon.png',
@@ -104,9 +108,10 @@ export const PROJECTS: ProjectSlide[] = [
       'Personal developer portfolio featuring GSAP ScrollTrigger choreography, smooth scrolling interactions, and selected experiments.',
     urlLabel: 'marprojector.ammararief.my.id',
     href: 'https://marprojector.ammararief.my.id/',
+    repo: 'https://github.com/AmmarArief/mar-portfolio',
     external: true,
     stack: ['Next.js', 'TypeScript', 'GSAP'],
-    icon: '/assets/portfolio-icon.png',
+    icon: '/assets/marprojector-icon.webp',
     backdrop: 'https://ammararief.my.id/projects/mar-portfolio-preview.jpg',
     backdropVideo: 'https://media.ammararief.my.id/videos/marprojectorlast.mp4',
     backdropPosition: 'center center',
@@ -122,9 +127,10 @@ export const PROJECTS: ProjectSlide[] = [
       'Open-source URL shortener and QR code generator with custom slugs, click analytics, guest mode, OAuth, and automatic link expiration.',
     urlLabel: 'marlynk.ammararief.my.id',
     href: 'https://marlynk.ammararief.my.id/',
+    repo: 'https://github.com/AmmarArief/MarLynk',
     external: true,
     stack: ['Next.js', 'React', 'TypeScript'],
-    monogram: { text: 'ML', bg: 'linear-gradient(135deg, #2563eb, #0ea5e9)' },
+    icon: '/assets/marlynk-icon.png',
     backdrop: 'https://ammararief.my.id/projects/marlynk-preview.jpg',
     backdropVideo: 'https://media.ammararief.my.id/videos/marlynk.mp4',
     backdropPosition: 'center center',
@@ -140,9 +146,10 @@ export const PROJECTS: ProjectSlide[] = [
       'Real-time local news and lifestyle directory for Makassar and South Sulawesi powered by live OpenStreetMap data for tourism, culinary, and events.',
     urlLabel: 'markassar-info.vercel.app',
     href: 'https://markassar-info.vercel.app/',
+    repo: 'https://github.com/AmmarArief/MARkassar-Info',
     external: true,
-    stack: ['Next.js', 'OpenStreetMap', 'Tailwind'],
-    monogram: { text: 'MK', bg: 'linear-gradient(135deg, #059669, #10b981)' },
+    stack: ['Next.js', 'OSM', 'Tailwind'],
+    icon: '/assets/markassar-icon.png',
     backdrop: 'https://ammararief.my.id/projects/markassar-info-preview.jpg',
     backdropVideo: 'https://media.ammararief.my.id/videos/markassarinfolast.mp4',
     backdropPosition: 'center center',
@@ -158,6 +165,7 @@ export const PROJECTS: ProjectSlide[] = [
       'AI-powered document analysis and conversation platform — upload PDF, DOCX, TXT, or CSV files and get cited answers in natural language.',
     urlLabel: 'mardocs.ammararief.my.id',
     href: 'https://mardocs.ammararief.my.id/',
+    repo: 'https://github.com/AmmarArief/MarDocs-AI',
     external: true,
     stack: ['Next.js', 'AI / RAG', 'TypeScript'],
     icon: '/assets/mardocs-icon.png',

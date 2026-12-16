@@ -97,25 +97,14 @@ function ArrowIcon({ external }: { external?: boolean }) {
 }
 
 function ProjectIcon({ project, size }: { project: ProjectSlide; size: number }) {
-  if (project.icon) {
-    return (
-      <img
-        className={size >= 36 ? 'expanded-icon' : 'glass-icon'}
-        src={project.icon}
-        alt=""
-        width={size}
-        height={size}
-      />
-    )
-  }
   return (
-    <span
-      className={size >= 36 ? 'expanded-icon mono-badge' : 'glass-icon mono-badge'}
-      style={{ background: project.monogram?.bg ?? '#235ff0' }}
-      aria-hidden="true"
-    >
-      {project.monogram?.text ?? project.title.slice(0, 2).toUpperCase()}
-    </span>
+    <img
+      className={size >= 36 ? 'expanded-icon' : 'glass-icon'}
+      src={project.icon}
+      alt=""
+      width={size}
+      height={size}
+    />
   )
 }
 
@@ -500,16 +489,32 @@ export default function App() {
                       ))}
                     </div>
 
-                    <a
-                      className="expanded-cta"
-                      href={project.href}
-                      tabIndex={isActive ? 0 : -1}
-                      target={project.external ? '_blank' : undefined}
-                      rel={project.external ? 'noopener noreferrer' : undefined}
-                    >
-                      <span>Open</span>
-                      <ArrowIcon external={project.external} />
-                    </a>
+                    <div className="expanded-actions">
+                      {project.repo && (
+                        <a
+                          className="expanded-gh-btn"
+                          href={project.repo}
+                          tabIndex={isActive ? 0 : -1}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${project.title} on GitHub`}
+                          title="View source on GitHub"
+                        >
+                          <GitHubIcon />
+                          <span>GitHub</span>
+                        </a>
+                      )}
+                      <a
+                        className="expanded-cta"
+                        href={project.href}
+                        tabIndex={isActive ? 0 : -1}
+                        target={project.external ? '_blank' : undefined}
+                        rel={project.external ? 'noopener noreferrer' : undefined}
+                      >
+                        <span>Live Demo</span>
+                        <ArrowIcon external={project.external} />
+                      </a>
+                    </div>
                   </div>
                 </div>
 
