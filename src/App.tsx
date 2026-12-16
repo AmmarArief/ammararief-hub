@@ -45,11 +45,11 @@ function MailIcon() {
 }
 
 const SOCIALS = [
-  { id: 'github', label: 'GitHub', href: 'https://github.com/AmmarArief', icon: <GitHubIcon />, external: true },
-  { id: 'discord', label: 'Discord · inimar', href: 'https://discord.com/users/923666378421051462', icon: <DiscordIcon />, external: true },
-  { id: 'threads', label: 'Threads · @marmdhn', href: 'https://www.threads.com/@marmdhn', icon: <ThreadsIcon />, external: true },
-  { id: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/marprojector/', icon: <InstagramIcon />, external: true },
-  { id: 'email', label: 'Email', href: 'mailto:marmdhn28@gmail.com', icon: <MailIcon />, external: false },
+  { id: 'github', name: 'GitHub', label: 'GitHub', href: 'https://github.com/AmmarArief', icon: <GitHubIcon />, external: true },
+  { id: 'discord', name: 'Discord', label: 'Discord · inimar', href: 'https://discord.com/users/923666378421051462', icon: <DiscordIcon />, external: true },
+  { id: 'threads', name: 'Threads', label: 'Threads · @marmdhn', href: 'https://www.threads.com/@marmdhn', icon: <ThreadsIcon />, external: true },
+  { id: 'instagram', name: 'Instagram', label: 'Instagram', href: 'https://www.instagram.com/marprojector/', icon: <InstagramIcon />, external: true },
+  { id: 'email', name: 'Email', label: 'Email', href: 'mailto:marmdhn28@gmail.com', icon: <MailIcon />, external: false },
 ]
 
 function ChevronLeft() {
@@ -183,9 +183,9 @@ export default function App() {
               target={social.external ? '_blank' : undefined}
               rel={social.external ? 'noopener noreferrer' : undefined}
               aria-label={social.label}
-              title={social.label}
             >
-              {social.icon}
+              <span className="canvas-social-ic">{social.icon}</span>
+              <span className="canvas-social-name">{social.name}</span>
             </a>
           ))}
         </nav>

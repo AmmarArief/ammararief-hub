@@ -42,8 +42,8 @@ export const PROJECTS: ProjectSlide[] = [
   {
     id: 'floew',
     category: 'ammararief.dev · macOS Utility',
-    headlineLine1: 'Floew v1.4',
-    headlineLine2: 'One Quiet Menu Bar',
+    headlineLine1: 'Floew',
+    headlineLine2: 'Built for your MacBook.',
     title: 'Floew',
     shortLabel: 'macOS Menu Bar App',
     description:
