@@ -282,16 +282,27 @@ export default function App() {
     }
   }, [])
 
-  // Recompute card dimensions and deck pan on viewport resize or breakpoint crossing
+  // Recompute card dimensions and deck pan only when viewport width or breakpoint changes
+  // (ignore height-only ResizeObserver ticks caused by cards mid-animation)
   useEffect(() => {
     const deckWrap = deckWrapRef.current
     if (!deckWrap) return
 
-    const syncLayout = () => applyCardLayout(activeIndexRef.current, true)
+    const mq = window.matchMedia('(max-width: 760px)')
+    let lastWidth = deckWrap.clientWidth
+    let lastMobile = mq.matches
+
+    const syncLayout = () => {
+      const nextWidth = deckWrap.clientWidth
+      const nextMobile = mq.matches
+      if (nextWidth === lastWidth && nextMobile === lastMobile) return
+      lastWidth = nextWidth
+      lastMobile = nextMobile
+      applyCardLayout(activeIndexRef.current, true)
+    }
+
     const ro = new ResizeObserver(syncLayout)
     ro.observe(deckWrap)
-
-    const mq = window.matchMedia('(max-width: 760px)')
     mq.addEventListener('change', syncLayout)
 
     return () => {
