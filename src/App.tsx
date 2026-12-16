@@ -1,27 +1,42 @@
-import { useEffect, useState, type MouseEvent } from 'react'
-import { SITES, type SiteEntry } from './sites'
+import { useEffect, useState } from 'react'
+import { PROJECTS, type ProjectSlide } from './sites'
 
-function ArrowUpRight() {
+function ChevronLeft() {
   return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
-      <path
-        d="M5 11L11 5M11 5H6M11 5V10"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+      <path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
-function ArrowRight() {
+function ChevronRight() {
+  return (
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+      <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ArrowIcon({ external }: { external?: boolean }) {
+  if (external) {
+    return (
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+        <path
+          d="M5 11L11 5M11 5H6M11 5V10"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    )
+  }
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
       <path
         d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12"
         stroke="currentColor"
-        strokeWidth="1.7"
+        strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -29,200 +44,170 @@ function ArrowRight() {
   )
 }
 
-function formatWitaTime(date: Date): string {
-  return (
-    new Intl.DateTimeFormat('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-      timeZone: 'Asia/Makassar',
-    }).format(date) + ' WITA'
-  )
-}
-
-function openSite(site: SiteEntry) {
-  if (site.external) {
-    window.open(site.href, '_blank', 'noopener,noreferrer')
+function launchProject(project: ProjectSlide) {
+  if (project.external) {
+    window.open(project.href, '_blank', 'noopener,noreferrer')
   } else {
-    window.location.href = site.href
+    window.location.href = project.href
   }
 }
 
 export default function App() {
   const [activeIndex, setActiveIndex] = useState(0)
-  const [now, setNow] = useState(() => new Date())
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 })
+  const active = PROJECTS[activeIndex] ?? PROJECTS[0]
 
-  const active = SITES[activeIndex] ?? SITES[0]
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 15_000)
-    return () => window.clearInterval(id)
-  }, [])
+  const goPrev = () => setActiveIndex((i) => (i - 1 + PROJECTS.length) % PROJECTS.length)
+  const goNext = () => setActiveIndex((i) => (i + 1) % PROJECTS.length)
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
-
-      if (e.key === 'ArrowDown' || e.key === 'j') {
+      if (e.key === 'ArrowRight') {
         e.preventDefault()
-        setActiveIndex((i) => (i + 1) % SITES.length)
-      } else if (e.key === 'ArrowUp' || e.key === 'k') {
+        setActiveIndex((i) => (i + 1) % PROJECTS.length)
+      } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
-        setActiveIndex((i) => (i - 1 + SITES.length) % SITES.length)
+        setActiveIndex((i) => (i - 1 + PROJECTS.length) % PROJECTS.length)
       } else if (e.key === 'Enter' && document.activeElement === document.body) {
-        openSite(SITES[activeIndex])
-      } else {
-        const matchIndex = SITES.findIndex((s) => s.shortcut === e.key)
-        if (matchIndex !== -1) {
-          setActiveIndex(matchIndex)
-        }
+        launchProject(PROJECTS[activeIndex])
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [activeIndex])
 
-  const handleStageMove = (e: MouseEvent<HTMLAnchorElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const px = (e.clientX - rect.left) / rect.width - 0.5
-    const py = (e.clientY - rect.top) / rect.height - 0.5
-    setTilt({ rx: -py * 4.5, ry: px * 5.5 })
-  }
+  const progressPct = ((activeIndex + 1) / PROJECTS.length) * 100
 
   return (
-    <div
-      className="stage-shell"
-      style={{ ['--stage-glow' as string]: active.glowColor }}
-    >
-      <div className="stage-ambient" aria-hidden="true" />
+    <div className="canvas-shell">
+      {/* Full-bleed crossfading project backdrops */}
+      <div className="canvas-backdrops" aria-hidden="true">
+        {PROJECTS.map((project, idx) => (
+          <div
+            key={project.id}
+            className={`canvas-bg-layer ${idx === activeIndex ? 'is-active' : ''}`}
+            style={{
+              backgroundImage: `url(${project.backdrop})`,
+              backgroundPosition: project.backdropPosition ?? 'center center',
+            }}
+          />
+        ))}
+        <div className="canvas-scrim" />
+      </div>
 
-      <header className="stage-topbar">
-        <div className="stage-brand">
-          <span className="stage-pulse" aria-hidden="true" />
-          <span className="stage-domain">ammararief.dev</span>
+      {/* Top editorial headline morphing per active project */}
+      <header className="canvas-header">
+        <div key={active.id} className="canvas-headline-wrap">
+          <h1 className="canvas-headline">
+            <span>{active.headlineLine1}</span>
+            <span>{active.headlineLine2}</span>
+          </h1>
         </div>
 
-        <div className="stage-top-meta">
-          <span className="stage-clock">{formatWitaTime(now)}</span>
-          <span className="stage-sep" aria-hidden="true">/</span>
-          <a
-            className="stage-gh"
-            href="https://github.com/AmmarArief"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub
-            <ArrowUpRight />
-          </a>
-        </div>
+        <a
+          className="canvas-gh-pill"
+          href="https://github.com/AmmarArief"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>ammararief.dev</span>
+          <ArrowIcon external />
+        </a>
       </header>
 
-      <main className="stage-body">
-        <section className="stage-rail" aria-label="Sites directory">
-          <div className="stage-intro">
-            <h1 className="stage-heading">M. Ammar R. Arief</h1>
-            <p className="stage-lead">
-              Software engineer in Makassar. Pick a workspace or project below to launch.
-            </p>
-          </div>
+      {/* Bottom interactive card deck: inactive frosted-glass tiles + expanded white active card */}
+      <main className="canvas-deck-wrap">
+        <div className="canvas-deck" role="tablist" aria-label="Projects and sites">
+          {PROJECTS.map((project, idx) => {
+            const isActive = idx === activeIndex
 
-          <div className="stage-list" role="listbox" aria-label="Available sites">
-            {SITES.map((site, idx) => {
-              const isSelected = idx === activeIndex
+            if (isActive) {
               return (
-                <div
-                  key={site.id}
-                  className={`rail-item ${isSelected ? 'is-selected' : ''}`}
-                  onMouseEnter={() => setActiveIndex(idx)}
+                <article
+                  key={project.id}
+                  role="tabpanel"
+                  className="deck-card is-expanded"
+                  aria-label={project.title}
                 >
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    className="rail-select"
-                    onClick={() => setActiveIndex(idx)}
-                    onDoubleClick={() => openSite(site)}
-                  >
-                    <img className="rail-icon" src={site.icon} alt="" width={38} height={38} />
-                    <span className="rail-text">
-                      <span className="rail-title-row">
-                        <span className="rail-title">{site.title}</span>
-                        <span className="rail-status">{site.status}</span>
-                      </span>
-                      <span className="rail-sub">{site.tagline}</span>
-                    </span>
-                    <kbd className="rail-kbd" aria-hidden="true">{site.shortcut}</kbd>
-                  </button>
+                  <div className="expanded-top">
+                    <img className="expanded-icon" src={project.icon} alt="" width={36} height={36} />
+                    <span className="expanded-url">{project.urlLabel}</span>
+                  </div>
 
-                  <a
-                    className="rail-go"
-                    href={site.href}
-                    target={site.external ? '_blank' : undefined}
-                    rel={site.external ? 'noopener noreferrer' : undefined}
-                    aria-label={`Open ${site.title}`}
-                  >
-                    {site.external ? <ArrowUpRight /> : <ArrowRight />}
-                  </a>
-                </div>
+                  <div className="expanded-body">
+                    <h2 className="expanded-title">{project.title}</h2>
+                    <p className="expanded-desc">{project.description}</p>
+                  </div>
+
+                  <div className="expanded-divider" />
+
+                  <div className="expanded-footer">
+                    <div className="expanded-stack">
+                      {project.stack.map((item) => (
+                        <span key={item} className="expanded-tag">
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+
+                    <a
+                      className="expanded-cta"
+                      href={project.href}
+                      target={project.external ? '_blank' : undefined}
+                      rel={project.external ? 'noopener noreferrer' : undefined}
+                    >
+                      <span>Open</span>
+                      <ArrowIcon external={project.external} />
+                    </a>
+                  </div>
+                </article>
               )
-            })}
+            }
+
+            return (
+              <button
+                key={project.id}
+                type="button"
+                role="tab"
+                aria-selected={false}
+                className="deck-card is-glass"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => setActiveIndex(idx)}
+              >
+                <img className="glass-icon" src={project.icon} alt="" width={34} height={34} />
+                <div className="glass-copy">
+                  <span className="glass-title">{project.title}</span>
+                  <span className="glass-sub">{project.shortLabel}</span>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+
+        <footer className="canvas-controls">
+          <div className="canvas-progress" aria-hidden="true">
+            <span className="canvas-progress-fill" style={{ width: `${progressPct}%` }} />
           </div>
 
-          <div className="stage-hints" aria-hidden="true">
-            <span><kbd>↑</kbd> <kbd>↓</kbd> preview</span>
-            <span><kbd>1</kbd>–<kbd>{SITES.length}</kbd> select</span>
-            <span><kbd>↵</kbd> launch</span>
+          <div className="canvas-nav-btns">
+            <button
+              type="button"
+              className="canvas-nav-btn"
+              onClick={goPrev}
+              aria-label="Previous project"
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              type="button"
+              className="canvas-nav-btn"
+              onClick={goNext}
+              aria-label="Next project"
+            >
+              <ChevronRight />
+            </button>
           </div>
-        </section>
-
-        <section className="stage-preview-col" aria-live="polite">
-          <a
-            key={active.id}
-            className="stage-window"
-            href={active.href}
-            target={active.external ? '_blank' : undefined}
-            rel={active.external ? 'noopener noreferrer' : undefined}
-            onMouseMove={handleStageMove}
-            onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
-            style={{
-              transform: `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-            }}
-          >
-            <div className="win-chrome">
-              <div className="win-dots" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
-              <div className="win-url">{active.urlLabel}</div>
-              <span className="win-open-pill">
-                Open {active.external ? <ArrowUpRight /> : <ArrowRight />}
-              </span>
-            </div>
-
-            <div className="win-viewport">
-              <img
-                src={active.preview}
-                alt={`${active.title} live preview`}
-                style={{ objectPosition: active.previewPosition ?? 'center center' }}
-              />
-            </div>
-
-            <div className="win-footer">
-              <p className="win-desc">{active.description}</p>
-              <div className="win-stack">
-                {active.stack.map((tech) => (
-                  <span key={tech} className="win-chip">
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </a>
-        </section>
+        </footer>
       </main>
     </div>
   )

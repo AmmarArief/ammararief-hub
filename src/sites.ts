@@ -1,57 +1,58 @@
-export interface SiteEntry {
+export interface ProjectSlide {
   id: string
-  shortcut: string
+  category: string
+  headlineLine1: string
+  headlineLine2: string
   title: string
-  tagline: string
+  shortLabel: string
   description: string
   urlLabel: string
   href: string
   external?: boolean
-  status: 'Live' | 'Demo' | 'WIP'
   stack: string[]
   icon: string
-  preview: string
-  previewPosition?: string
-  glowColor: string
+  backdrop: string
+  backdropPosition?: string
 }
 
 /**
- * Add new projects or sites here — the launcher rail, keyboard shortcuts,
- * and live preview stage adapt automatically.
+ * Add new projects or sites here — hovering or clicking any card
+ * crossfades the full-bleed backdrop, updates the headline, and
+ * expands the card into the spotlight view.
  */
-export const SITES: SiteEntry[] = [
+export const PROJECTS: ProjectSlide[] = [
   {
     id: 'portfolio',
-    shortcut: '1',
+    category: 'ammararief.dev · Personal Workspace',
+    headlineLine1: 'M. Ammar R. Arief',
+    headlineLine2: 'Software Engineer',
     title: 'Portfolio',
-    tagline: 'Interactive macOS desktop portfolio',
+    shortLabel: 'Interactive Desktop',
     description:
-      'Personal desktop workspace featuring engineering projects, experience, terminal shell, and writing across web, Rust, and Swift.',
+      'Personal macOS-style desktop portfolio showcasing web platforms, native tools, terminal shell, and engineering work from Makassar.',
     urlLabel: 'portfolio.ammararief.dev',
     href: 'https://portfolio.ammararief.dev',
     external: true,
-    status: 'Live',
     stack: ['TypeScript', 'React', 'Cloudflare'],
     icon: '/assets/portfolio-icon.png',
-    preview: '/assets/portfolio-preview.jpg',
-    previewPosition: 'center center',
-    glowColor: 'rgba(75, 132, 255, 0.28)',
+    backdrop: '/assets/portfolio-preview.jpg',
+    backdropPosition: 'center center',
   },
   {
     id: 'floew',
-    shortcut: '2',
+    category: 'ammararief.dev · macOS Utility',
+    headlineLine1: 'Floew v1.4',
+    headlineLine2: 'One Quiet Menu Bar',
     title: 'Floew',
-    tagline: 'All-in-one native macOS menu bar utility',
+    shortLabel: 'macOS Menu Bar App',
     description:
-      'Live browser demo & universal DMG download for Floew v1.4.0 — Fast Launch, Agent Radar, Sound Studio, Menu Bar Lyrics, and Keep Awake.',
+      'Native Swift menu bar cockpit for MacBook — Fast Launch workspaces, Agent Radar, Sound Studio with live Menu Bar Lyrics, and Keep Awake.',
     urlLabel: 'ammararief.dev/floew.site/',
     href: 'https://ammararief.dev/floew.site/',
     external: false,
-    status: 'Demo',
-    stack: ['Swift', 'macOS', 'MIT'],
+    stack: ['Swift', 'macOS 14+', 'MIT'],
     icon: '/assets/floew-icon.png',
-    preview: '/assets/floew-preview.png',
-    previewPosition: 'center top',
-    glowColor: 'rgba(35, 95, 240, 0.34)',
+    backdrop: '/assets/floew-preview.png',
+    backdropPosition: 'center 35%',
   },
 ]
