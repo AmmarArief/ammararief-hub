@@ -104,16 +104,9 @@ function ProjectIcon({ project, size }: { project: ProjectSlide; size: number })
       alt=""
       width={size}
       height={size}
+      decoding="async"
     />
   )
-}
-
-function launchProject(project: ProjectSlide) {
-  if (project.external) {
-    window.open(project.href, '_blank', 'noopener,noreferrer')
-  } else {
-    window.location.href = project.href
-  }
 }
 
 export default function App() {
@@ -126,21 +119,26 @@ export default function App() {
   const backdropWrapRef = useRef<HTMLDivElement>(null)
   const progressFillRef = useRef<HTMLSpanElement>(null)
   const didMountRef = useRef(false)
+  const hoverLockUntilRef = useRef(0)
+  const activeIndexRef = useRef(0)
+  activeIndexRef.current = activeIndex
 
   const active = PROJECTS[activeIndex] ?? PROJECTS[0]
 
-  const switchTo = useCallback((nextIdx: number) => {
-    if (nextIdx === activeIndex) return
+  const switchTo = useCallback((nextIdx: number, fromHover = false) => {
+    if (nextIdx === activeIndexRef.current) return
+    if (fromHover && Date.now() < hoverLockUntilRef.current) return
+    hoverLockUntilRef.current = Date.now() + 620
     setActiveIndex(nextIdx)
-  }, [activeIndex])
+  }, [])
 
   const goPrev = useCallback(() => {
-    switchTo((activeIndex - 1 + PROJECTS.length) % PROJECTS.length)
-  }, [activeIndex, switchTo])
+    switchTo((activeIndexRef.current - 1 + PROJECTS.length) % PROJECTS.length)
+  }, [switchTo])
 
   const goNext = useCallback(() => {
-    switchTo((activeIndex + 1) % PROJECTS.length)
-  }, [activeIndex, switchTo])
+    switchTo((activeIndexRef.current + 1) % PROJECTS.length)
+  }, [switchTo])
 
   // Initial GSAP hero entrance choreography + subtle backdrop pointer parallax
   useLayoutEffect(() => {
@@ -153,8 +151,8 @@ export default function App() {
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
         tl.fromTo(
           '.canvas-bg-img.is-active',
-          { opacity: 0, scale: 1.06 },
-          { opacity: 1, scale: 1, duration: 1.05 },
+          { scale: 1.045 },
+          { scale: 1, duration: 0.95 },
           0,
         )
           .from(
@@ -202,6 +200,106 @@ export default function App() {
     return () => mm.revert()
   }, [])
 
+  const applyCardLayout = useCallback((targetIndex: number, instant: boolean) => {
+    const isMobile = window.matchMedia('(max-width: 760px)').matches
+
+    cardRefs.current.forEach((card, idx) => {
+      if (!card) return
+      const isActive = idx === targetIndex
+      const expandedInner = card.querySelector('.expanded-inner')
+      const glassHit = card.querySelector('.glass-hit')
+
+      const boxVars: gsap.TweenVars = isMobile
+        ? {
+            width: '100%',
+            height: isActive ? 'auto' : 62,
+            backgroundColor: isActive ? '#ffffff' : 'rgba(255, 255, 255, 0.14)',
+            borderColor: isActive ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.24)',
+            borderRadius: isActive ? 20 : 16,
+          }
+        : {
+            width: isActive ? 460 : 184,
+            height: isActive ? 238 : 162,
+            backgroundColor: isActive ? '#ffffff' : 'rgba(255, 255, 255, 0.14)',
+            borderColor: isActive ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.24)',
+            borderRadius: isActive ? 22 : 18,
+          }
+
+      if (instant) {
+        gsap.set(card, boxVars)
+        if (expandedInner) gsap.set(expandedInner, { autoAlpha: isActive ? 1 : 0, y: 0 })
+        if (glassHit) gsap.set(glassHit, { autoAlpha: isActive ? 0 : 1 })
+        return
+      }
+
+      gsap.to(card, {
+        ...boxVars,
+        duration: 0.48,
+        ease: 'power3.inOut',
+        overwrite: 'auto',
+      })
+
+      if (expandedInner) {
+        gsap.to(expandedInner, {
+          autoAlpha: isActive ? 1 : 0,
+          y: isActive ? 0 : 6,
+          duration: isActive ? 0.28 : 0.12,
+          delay: isActive ? 0.18 : 0,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        })
+      }
+
+      if (glassHit) {
+        gsap.to(glassHit, {
+          autoAlpha: isActive ? 0 : 1,
+          duration: isActive ? 0.12 : 0.24,
+          delay: isActive ? 0 : 0.2,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        })
+      }
+    })
+
+    // Smoothly pan the horizontal deck on desktop so active card stays comfortably in view
+    if (!isMobile && deckRef.current && deckWrapRef.current) {
+      const gap = 14
+      const expandedW = 460
+      const glassW = 184
+      const totalW = expandedW + (PROJECTS.length - 1) * glassW + (PROJECTS.length - 1) * gap
+      const viewportW = deckWrapRef.current.clientWidth
+      const activeStart = targetIndex * (glassW + gap)
+      const targetCenter = activeStart + expandedW / 2 - viewportW * 0.38
+      const maxShift = Math.max(0, totalW - viewportW)
+      const shiftX = -Math.max(0, Math.min(maxShift, targetCenter))
+      if (instant) {
+        gsap.set(deckRef.current, { x: shiftX })
+      } else {
+        gsap.to(deckRef.current, { x: shiftX, duration: 0.52, ease: 'power3.inOut', overwrite: 'auto' })
+      }
+    } else if (isMobile && deckRef.current) {
+      gsap.set(deckRef.current, { x: 0 })
+    }
+  }, [])
+
+  // Recompute card dimensions and deck pan on viewport resize or breakpoint crossing
+  useEffect(() => {
+    const deckWrap = deckWrapRef.current
+    if (!deckWrap) return
+
+    const syncLayout = () => applyCardLayout(activeIndexRef.current, true)
+    const ro = new ResizeObserver(syncLayout)
+    ro.observe(deckWrap)
+
+    const mq = window.matchMedia('(max-width: 760px)')
+    mq.addEventListener('change', syncLayout)
+
+    return () => {
+      ro.disconnect()
+      mq.removeEventListener('change', syncLayout)
+    }
+  }, [applyCardLayout])
+
   // GSAP synchronized card expand/collapse + backdrop crossfade + headline & progress
   useLayoutEffect(() => {
     const shell = shellRef.current
@@ -211,90 +309,10 @@ export default function App() {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const isMobile = window.matchMedia('(max-width: 760px)').matches
 
-    const applyCardTargets = (instant: boolean) => {
-      cardRefs.current.forEach((card, idx) => {
-        if (!card) return
-        const isActive = idx === activeIndex
-        const expandedInner = card.querySelector('.expanded-inner')
-        const glassHit = card.querySelector('.glass-hit')
-
-        const boxVars: gsap.TweenVars = isMobile
-          ? {
-              width: '100%',
-              height: isActive ? 'auto' : 62,
-              backgroundColor: isActive ? '#ffffff' : 'rgba(255, 255, 255, 0.14)',
-              borderColor: isActive ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.24)',
-              borderRadius: isActive ? 20 : 16,
-            }
-          : {
-              width: isActive ? 460 : 184,
-              height: isActive ? 238 : 162,
-              backgroundColor: isActive ? '#ffffff' : 'rgba(255, 255, 255, 0.14)',
-              borderColor: isActive ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.24)',
-              borderRadius: isActive ? 22 : 18,
-            }
-
-        if (instant) {
-          gsap.set(card, boxVars)
-          if (expandedInner) gsap.set(expandedInner, { autoAlpha: isActive ? 1 : 0, y: 0 })
-          if (glassHit) gsap.set(glassHit, { autoAlpha: isActive ? 0 : 1 })
-          return
-        }
-
-        gsap.to(card, {
-          ...boxVars,
-          duration: 0.48,
-          ease: 'power3.inOut',
-          overwrite: 'auto',
-        })
-
-        if (expandedInner) {
-          gsap.to(expandedInner, {
-            autoAlpha: isActive ? 1 : 0,
-            y: isActive ? 0 : 6,
-            duration: isActive ? 0.28 : 0.12,
-            delay: isActive ? 0.18 : 0,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          })
-        }
-
-        if (glassHit) {
-          gsap.to(glassHit, {
-            autoAlpha: isActive ? 0 : 1,
-            duration: isActive ? 0.12 : 0.24,
-            delay: isActive ? 0 : 0.2,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          })
-        }
-      })
-
-      // Smoothly pan the horizontal deck on desktop so active card stays comfortably in view
-      if (!isMobile && deckRef.current && deckWrapRef.current) {
-        const gap = 14
-        const expandedW = 460
-        const glassW = 184
-        const totalW = expandedW + (PROJECTS.length - 1) * glassW + (PROJECTS.length - 1) * gap
-        const viewportW = deckWrapRef.current.clientWidth
-        const activeStart = activeIndex * (glassW + gap)
-        const targetCenter = activeStart + expandedW / 2 - viewportW * 0.38
-        const maxShift = Math.max(0, totalW - viewportW)
-        const shiftX = -Math.max(0, Math.min(maxShift, targetCenter))
-        if (instant) {
-          gsap.set(deckRef.current, { x: shiftX })
-        } else {
-          gsap.to(deckRef.current, { x: shiftX, duration: 0.52, ease: 'power3.inOut', overwrite: 'auto' })
-        }
-      } else if (isMobile && deckRef.current) {
-        gsap.set(deckRef.current, { x: 0 })
-      }
-    }
-
-    // Play only the active video backdrop; pause inactive ones to save CPU/bandwidth
+    // Play only the active video backdrop (skip autoplay under prefers-reduced-motion)
     videoRefs.current.forEach((vid, idx) => {
       if (!vid) return
-      if (idx === activeIndex) {
+      if (idx === activeIndex && !reduceMotion) {
         void vid.play().catch(() => undefined)
       } else {
         vid.pause()
@@ -303,7 +321,7 @@ export default function App() {
 
     if (!didMountRef.current) {
       didMountRef.current = true
-      applyCardTargets(true)
+      applyCardLayout(activeIndex, true)
       if (progressFillRef.current) {
         gsap.set(progressFillRef.current, { width: `${progressPct}%` })
       }
@@ -313,19 +331,25 @@ export default function App() {
     }
 
     if (reduceMotion) {
-      applyCardTargets(true)
+      applyCardLayout(activeIndex, true)
       gsap.set('.canvas-bg-img', { opacity: 0, scale: 1 })
       gsap.set(`.canvas-bg-img[data-slide="${activeIndex}"]`, { opacity: 1, scale: 1 })
       if (progressFillRef.current) {
         gsap.set(progressFillRef.current, { width: `${progressPct}%` })
       }
+      if (isMobile) {
+        cardRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
+      }
       return
     }
 
     // 1. Synchronized GSAP card expand / collapse with zero text reflow
-    //    (Do NOT revert on activeIndex change — keep current values as the
-    //    starting point so both Portfolio -> Floew and Floew -> Portfolio animate!)
-    applyCardTargets(false)
+    applyCardLayout(activeIndex, false)
+    if (isMobile) {
+      window.setTimeout(() => {
+        cardRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      }, 220)
+    }
 
     // 2. Full-bleed backdrop crossfade + subtle depth settle
     gsap.to(`.canvas-bg-img:not([data-slide="${activeIndex}"])`, {
@@ -357,7 +381,7 @@ export default function App() {
         overwrite: 'auto',
       })
     }
-  }, [activeIndex])
+  }, [activeIndex, applyCardLayout])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -368,13 +392,11 @@ export default function App() {
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
         goPrev()
-      } else if (e.key === 'Enter' && document.activeElement === document.body) {
-        launchProject(PROJECTS[activeIndex])
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeIndex, goNext, goPrev])
+  }, [goNext, goPrev])
 
   return (
     <div ref={shellRef} className="canvas-shell">
@@ -411,6 +433,7 @@ export default function App() {
                 className={`canvas-bg-img ${isActive ? 'is-active' : ''}`}
                 style={{ objectPosition: project.backdropPosition ?? 'center center' }}
                 decoding="async"
+                fetchPriority={isActive ? 'high' : 'low'}
               />
             )
           })}
@@ -450,7 +473,10 @@ export default function App() {
 
       {/* Bottom interactive card deck: inactive frosted-glass tiles + expanded white active card */}
       <main ref={deckWrapRef} className="canvas-deck-wrap">
-        <div ref={deckRef} className="canvas-deck" role="tablist" aria-label="Projects and sites">
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {`Project ${activeIndex + 1} of ${PROJECTS.length}: ${active.title}`}
+        </div>
+        <div ref={deckRef} className="canvas-deck" role="region" aria-label="Projects and sites">
           {PROJECTS.map((project, idx) => {
             const isActive = idx === activeIndex
 
@@ -464,8 +490,7 @@ export default function App() {
               >
                 <div
                   className="expanded-inner"
-                  role="tabpanel"
-                  aria-label={project.title}
+                  aria-labelledby={`project-title-${project.id}`}
                   aria-hidden={!isActive}
                 >
                   <div className="expanded-top">
@@ -474,7 +499,7 @@ export default function App() {
                   </div>
 
                   <div className="expanded-body">
-                    <h2 className="expanded-title">{project.title}</h2>
+                    <h2 id={`project-title-${project.id}`} className="expanded-title">{project.title}</h2>
                     <p className="expanded-desc">{project.description}</p>
                   </div>
 
@@ -520,11 +545,10 @@ export default function App() {
 
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-pressed={isActive}
                   tabIndex={isActive ? -1 : 0}
                   className="glass-hit"
-                  onMouseEnter={() => switchTo(idx)}
+                  onMouseEnter={() => switchTo(idx, true)}
                   onClick={() => switchTo(idx)}
                 >
                   <ProjectIcon project={project} size={34} />
@@ -538,7 +562,7 @@ export default function App() {
           })}
         </div>
 
-        <footer className="canvas-controls">
+        <div className="canvas-controls">
           <div className="canvas-progress" aria-hidden="true">
             <span ref={progressFillRef} className="canvas-progress-fill" />
           </div>
@@ -561,7 +585,7 @@ export default function App() {
               <ChevronRight />
             </button>
           </div>
-        </footer>
+        </div>
       </main>
     </div>
   )

@@ -3,7 +3,10 @@
   "name": "ammararief-hub",
   "compatibility_date": "2025-12-01",
   "assets": {
-    "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "directory": "./dist"
+  },
+  "routes": [
+    { "pattern": "ammararief.dev/*", "zone_name": "ammararief.dev" },
+    { "pattern": "www.ammararief.dev/*", "zone_name": "ammararief.dev" }
+  ]
 }
