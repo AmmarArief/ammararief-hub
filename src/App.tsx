@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { Flip } from 'gsap/Flip'
 import { PROJECTS, type ProjectSlide } from './sites'
+
+gsap.registerPlugin(Flip)
 
 function GitHubIcon() {
   return (
@@ -105,63 +109,226 @@ function launchProject(project: ProjectSlide) {
 
 export default function App() {
   const [activeIndex, setActiveIndex] = useState(0)
+  const shellRef = useRef<HTMLDivElement>(null)
+  const deckRef = useRef<HTMLDivElement>(null)
+  const backdropWrapRef = useRef<HTMLDivElement>(null)
+  const progressFillRef = useRef<HTMLSpanElement>(null)
+  const flipStateRef = useRef<Flip.FlipState | null>(null)
+  const didMountRef = useRef(false)
+
   const active = PROJECTS[activeIndex] ?? PROJECTS[0]
 
-  const goPrev = () => setActiveIndex((i) => (i - 1 + PROJECTS.length) % PROJECTS.length)
-  const goNext = () => setActiveIndex((i) => (i + 1) % PROJECTS.length)
+  const switchTo = useCallback((nextIdx: number) => {
+    if (nextIdx === activeIndex) return
+    if (deckRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      flipStateRef.current = Flip.getState(deckRef.current.querySelectorAll('.deck-card'))
+    }
+    setActiveIndex(nextIdx)
+  }, [activeIndex])
+
+  const goPrev = useCallback(() => {
+    switchTo((activeIndex - 1 + PROJECTS.length) % PROJECTS.length)
+  }, [activeIndex, switchTo])
+
+  const goNext = useCallback(() => {
+    switchTo((activeIndex + 1) % PROJECTS.length)
+  }, [activeIndex, switchTo])
+
+  // Initial GSAP hero entrance choreography + subtle backdrop pointer parallax
+  useLayoutEffect(() => {
+    const shell = shellRef.current
+    if (!shell) return
+
+    const mm = gsap.matchMedia()
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+        tl.fromTo(
+          '.canvas-bg-img.is-active',
+          { opacity: 0, scale: 1.06 },
+          { opacity: 1, scale: 1, duration: 1.05 },
+          0,
+        )
+          .from(
+            '.canvas-headline-line',
+            { y: 42, opacity: 0, duration: 0.78, stagger: 0.08, ease: 'power4.out' },
+            0.08,
+          )
+          .from(
+            '.canvas-socials',
+            { y: -14, opacity: 0, duration: 0.62 },
+            0.16,
+          )
+          .from(
+            '.deck-card',
+            { y: 30, opacity: 0, scale: 0.96, duration: 0.72, stagger: 0.09 },
+            0.22,
+          )
+          .from(
+            '.canvas-controls',
+            { y: 12, opacity: 0, duration: 0.5 },
+            0.4,
+          )
+      }, shell)
+
+      const bgWrap = backdropWrapRef.current
+      let onMove: ((e: MouseEvent) => void) | null = null
+      if (bgWrap && window.matchMedia('(pointer: fine)').matches) {
+        const xTo = gsap.quickTo(bgWrap, 'x', { duration: 0.85, ease: 'power3.out' })
+        const yTo = gsap.quickTo(bgWrap, 'y', { duration: 0.85, ease: 'power3.out' })
+        onMove = (e: MouseEvent) => {
+          const nx = e.clientX / window.innerWidth - 0.5
+          const ny = e.clientY / window.innerHeight - 0.5
+          xTo(-nx * 14)
+          yTo(-ny * 9)
+        }
+        window.addEventListener('mousemove', onMove, { passive: true })
+      }
+
+      return () => {
+        ctx.revert()
+        if (onMove) window.removeEventListener('mousemove', onMove)
+      }
+    })
+
+    return () => mm.revert()
+  }, [])
+
+  // GSAP Flip card morph + backdrop crossfade + headline & progress transitions on switch
+  useLayoutEffect(() => {
+    const shell = shellRef.current
+    if (!shell) return
+
+    const progressPct = ((activeIndex + 1) / PROJECTS.length) * 100
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (!didMountRef.current) {
+      didMountRef.current = true
+      if (progressFillRef.current) {
+        gsap.set(progressFillRef.current, { width: `${progressPct}%` })
+      }
+      gsap.set('.canvas-bg-img', { opacity: 0 })
+      gsap.set(`.canvas-bg-img[data-slide="${activeIndex}"]`, { opacity: 1 })
+      return
+    }
+
+    if (reduceMotion) {
+      flipStateRef.current = null
+      gsap.set('.canvas-bg-img', { opacity: 0, scale: 1 })
+      gsap.set(`.canvas-bg-img[data-slide="${activeIndex}"]`, { opacity: 1, scale: 1 })
+      if (progressFillRef.current) {
+        gsap.set(progressFillRef.current, { width: `${progressPct}%` })
+      }
+      return
+    }
+
+    const ctx = gsap.context(() => {
+      // 1. Physical card layout morph via GSAP Flip
+      if (flipStateRef.current) {
+        Flip.from(flipStateRef.current, {
+          duration: 0.52,
+          ease: 'power3.inOut',
+          simple: true,
+        })
+        flipStateRef.current = null
+      }
+
+      // 2. Full-bleed backdrop crossfade + subtle depth settle
+      gsap.to(`.canvas-bg-img:not([data-slide="${activeIndex}"])`, {
+        opacity: 0,
+        scale: 1.04,
+        duration: 0.72,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      })
+      gsap.fromTo(
+        `.canvas-bg-img[data-slide="${activeIndex}"]`,
+        { scale: 1.045 },
+        { opacity: 1, scale: 1, duration: 0.82, ease: 'power3.out', overwrite: 'auto' },
+      )
+
+      // 3. Split-line headline entrance
+      gsap.fromTo(
+        '.canvas-headline-line',
+        { y: 26, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.56, stagger: 0.06, ease: 'power4.out', overwrite: 'auto' },
+      )
+
+      // 4. Expanded white card inner content stagger
+      gsap.fromTo(
+        '.deck-card.is-expanded .gsap-stagger',
+        { y: 12, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.42, stagger: 0.045, ease: 'power3.out', overwrite: 'auto' },
+      )
+
+      // 5. Progress bar fill
+      if (progressFillRef.current) {
+        gsap.to(progressFillRef.current, {
+          width: `${progressPct}%`,
+          duration: 0.48,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        })
+      }
+    }, shell)
+
+    return () => ctx.revert()
+  }, [activeIndex])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'ArrowRight') {
         e.preventDefault()
-        setActiveIndex((i) => (i + 1) % PROJECTS.length)
+        goNext()
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
-        setActiveIndex((i) => (i - 1 + PROJECTS.length) % PROJECTS.length)
+        goPrev()
       } else if (e.key === 'Enter' && document.activeElement === document.body) {
         launchProject(PROJECTS[activeIndex])
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeIndex])
-
-  const progressPct = ((activeIndex + 1) / PROJECTS.length) * 100
+  }, [activeIndex, goNext, goPrev])
 
   return (
-    <div className="canvas-shell">
-      {/* Full-bleed crossfading project backdrops */}
+    <div ref={shellRef} className="canvas-shell">
+      {/* Full-bleed crossfading project backdrops with subtle GSAP parallax */}
       <div className="canvas-backdrops" aria-hidden="true">
-        {PROJECTS.map((project, idx) => {
-          const isActive = idx === activeIndex
-          if (project.backdropVideo) {
+        <div ref={backdropWrapRef} className="canvas-backdrops-inner">
+          {PROJECTS.map((project, idx) => {
+            const isActive = idx === activeIndex
+            if (project.backdropVideo) {
+              return (
+                <video
+                  key={project.id}
+                  data-slide={idx}
+                  src={project.backdropVideo}
+                  poster={project.backdrop}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="auto"
+                  className={`canvas-bg-img ${isActive ? 'is-active' : ''}`}
+                  style={{ objectPosition: project.backdropPosition ?? 'center center' }}
+                />
+              )
+            }
             return (
-              <video
+              <img
                 key={project.id}
-                src={project.backdropVideo}
-                poster={project.backdrop}
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="auto"
+                data-slide={idx}
+                src={project.backdrop}
+                alt=""
                 className={`canvas-bg-img ${isActive ? 'is-active' : ''}`}
                 style={{ objectPosition: project.backdropPosition ?? 'center center' }}
+                decoding="async"
               />
             )
-          }
-          return (
-            <img
-              key={project.id}
-              src={project.backdrop}
-              alt=""
-              className={`canvas-bg-img ${isActive ? 'is-active' : ''}`}
-              style={{ objectPosition: project.backdropPosition ?? 'center center' }}
-              decoding="async"
-            />
-          )
-        })}
+          })}
+        </div>
         <div className="canvas-scrim" />
       </div>
 
@@ -169,8 +336,12 @@ export default function App() {
       <header className="canvas-header">
         <div key={active.id} className="canvas-headline-wrap">
           <h1 className="canvas-headline">
-            <span>{active.headlineLine1}</span>
-            <span>{active.headlineLine2}</span>
+            <span className="canvas-headline-mask">
+              <span className="canvas-headline-line">{active.headlineLine1}</span>
+            </span>
+            <span className="canvas-headline-mask">
+              <span className="canvas-headline-line">{active.headlineLine2}</span>
+            </span>
           </h1>
         </div>
 
@@ -193,7 +364,7 @@ export default function App() {
 
       {/* Bottom interactive card deck: inactive frosted-glass tiles + expanded white active card */}
       <main className="canvas-deck-wrap">
-        <div className="canvas-deck" role="tablist" aria-label="Projects and sites">
+        <div ref={deckRef} className="canvas-deck" role="tablist" aria-label="Projects and sites">
           {PROJECTS.map((project, idx) => {
             const isActive = idx === activeIndex
 
@@ -201,23 +372,24 @@ export default function App() {
               return (
                 <article
                   key={project.id}
+                  data-flip-id={`card-${project.id}`}
                   role="tabpanel"
                   className="deck-card is-expanded"
                   aria-label={project.title}
                 >
-                  <div className="expanded-top">
+                  <div className="expanded-top gsap-stagger">
                     <img className="expanded-icon" src={project.icon} alt="" width={36} height={36} />
                     <span className="expanded-url">{project.urlLabel}</span>
                   </div>
 
-                  <div className="expanded-body">
+                  <div className="expanded-body gsap-stagger">
                     <h2 className="expanded-title">{project.title}</h2>
                     <p className="expanded-desc">{project.description}</p>
                   </div>
 
-                  <div className="expanded-divider" />
+                  <div className="expanded-divider gsap-stagger" />
 
-                  <div className="expanded-footer">
+                  <div className="expanded-footer gsap-stagger">
                     <div className="expanded-stack">
                       {project.stack.map((item) => (
                         <span key={item} className="expanded-tag">
@@ -243,12 +415,13 @@ export default function App() {
             return (
               <button
                 key={project.id}
+                data-flip-id={`card-${project.id}`}
                 type="button"
                 role="tab"
                 aria-selected={false}
                 className="deck-card is-glass"
-                onMouseEnter={() => setActiveIndex(idx)}
-                onClick={() => setActiveIndex(idx)}
+                onMouseEnter={() => switchTo(idx)}
+                onClick={() => switchTo(idx)}
               >
                 <img className="glass-icon" src={project.icon} alt="" width={34} height={34} />
                 <div className="glass-copy">
@@ -262,7 +435,7 @@ export default function App() {
 
         <footer className="canvas-controls">
           <div className="canvas-progress" aria-hidden="true">
-            <span className="canvas-progress-fill" style={{ width: `${progressPct}%` }} />
+            <span ref={progressFillRef} className="canvas-progress-fill" />
           </div>
 
           <div className="canvas-nav-btns">
