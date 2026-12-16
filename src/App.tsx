@@ -96,6 +96,29 @@ function ArrowIcon({ external }: { external?: boolean }) {
   )
 }
 
+function ProjectIcon({ project, size }: { project: ProjectSlide; size: number }) {
+  if (project.icon) {
+    return (
+      <img
+        className={size >= 36 ? 'expanded-icon' : 'glass-icon'}
+        src={project.icon}
+        alt=""
+        width={size}
+        height={size}
+      />
+    )
+  }
+  return (
+    <span
+      className={size >= 36 ? 'expanded-icon mono-badge' : 'glass-icon mono-badge'}
+      style={{ background: project.monogram?.bg ?? '#235ff0' }}
+      aria-hidden="true"
+    >
+      {project.monogram?.text ?? project.title.slice(0, 2).toUpperCase()}
+    </span>
+  )
+}
+
 function launchProject(project: ProjectSlide) {
   if (project.external) {
     window.open(project.href, '_blank', 'noopener,noreferrer')
@@ -107,8 +130,10 @@ function launchProject(project: ProjectSlide) {
 export default function App() {
   const [activeIndex, setActiveIndex] = useState(0)
   const shellRef = useRef<HTMLDivElement>(null)
+  const deckWrapRef = useRef<HTMLDivElement>(null)
   const deckRef = useRef<HTMLDivElement>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([])
   const backdropWrapRef = useRef<HTMLDivElement>(null)
   const progressFillRef = useRef<HTMLSpanElement>(null)
   const didMountRef = useRef(false)
@@ -255,7 +280,37 @@ export default function App() {
           })
         }
       })
+
+      // Smoothly pan the horizontal deck on desktop so active card stays comfortably in view
+      if (!isMobile && deckRef.current && deckWrapRef.current) {
+        const gap = 14
+        const expandedW = 460
+        const glassW = 184
+        const totalW = expandedW + (PROJECTS.length - 1) * glassW + (PROJECTS.length - 1) * gap
+        const viewportW = deckWrapRef.current.clientWidth
+        const activeStart = activeIndex * (glassW + gap)
+        const targetCenter = activeStart + expandedW / 2 - viewportW * 0.38
+        const maxShift = Math.max(0, totalW - viewportW)
+        const shiftX = -Math.max(0, Math.min(maxShift, targetCenter))
+        if (instant) {
+          gsap.set(deckRef.current, { x: shiftX })
+        } else {
+          gsap.to(deckRef.current, { x: shiftX, duration: 0.52, ease: 'power3.inOut', overwrite: 'auto' })
+        }
+      } else if (isMobile && deckRef.current) {
+        gsap.set(deckRef.current, { x: 0 })
+      }
     }
+
+    // Play only the active video backdrop; pause inactive ones to save CPU/bandwidth
+    videoRefs.current.forEach((vid, idx) => {
+      if (!vid) return
+      if (idx === activeIndex) {
+        void vid.play().catch(() => undefined)
+      } else {
+        vid.pause()
+      }
+    })
 
     if (!didMountRef.current) {
       didMountRef.current = true
@@ -343,14 +398,16 @@ export default function App() {
               return (
                 <video
                   key={project.id}
+                  ref={(el) => {
+                    videoRefs.current[idx] = el
+                  }}
                   data-slide={idx}
                   src={project.backdropVideo}
                   poster={project.backdrop}
-                  autoPlay
                   muted
                   loop
                   playsInline
-                  preload="auto"
+                  preload={isActive ? 'auto' : 'none'}
                   className={`canvas-bg-img ${isActive ? 'is-active' : ''}`}
                   style={{ objectPosition: project.backdropPosition ?? 'center center' }}
                 />
@@ -403,7 +460,7 @@ export default function App() {
       </header>
 
       {/* Bottom interactive card deck: inactive frosted-glass tiles + expanded white active card */}
-      <main className="canvas-deck-wrap">
+      <main ref={deckWrapRef} className="canvas-deck-wrap">
         <div ref={deckRef} className="canvas-deck" role="tablist" aria-label="Projects and sites">
           {PROJECTS.map((project, idx) => {
             const isActive = idx === activeIndex
@@ -423,7 +480,7 @@ export default function App() {
                   aria-hidden={!isActive}
                 >
                   <div className="expanded-top">
-                    <img className="expanded-icon" src={project.icon} alt="" width={36} height={36} />
+                    <ProjectIcon project={project} size={36} />
                     <span className="expanded-url">{project.urlLabel}</span>
                   </div>
 
@@ -465,7 +522,7 @@ export default function App() {
                   onMouseEnter={() => switchTo(idx)}
                   onClick={() => switchTo(idx)}
                 >
-                  <img className="glass-icon" src={project.icon} alt="" width={34} height={34} />
+                  <ProjectIcon project={project} size={34} />
                   <div className="glass-copy">
                     <span className="glass-title">{project.title}</span>
                     <span className="glass-sub">{project.shortLabel}</span>
