@@ -111,7 +111,7 @@ export const PROJECTS: ProjectSlide[] = [
     repo: 'https://github.com/AmmarArief/mar-portfolio',
     external: true,
     stack: ['Next.js', 'TypeScript', 'GSAP'],
-    icon: '/assets/marprojector-icon.webp',
+    icon: '/assets/marprojector-icon.png',
     backdrop: 'https://ammararief.my.id/projects/mar-portfolio-preview.jpg',
     backdropVideo: 'https://media.ammararief.my.id/videos/marprojectorlast.mp4',
     backdropPosition: 'center center',
