@@ -35,7 +35,7 @@ export const PROJECTS: ProjectSlide[] = [
     external: true,
     stack: ['TypeScript', 'React', 'Cloudflare'],
     icon: '/assets/portfolio-icon.png',
-    backdrop: '/assets/portfolio-preview.jpg',
+    backdrop: '/assets/cover-portfolio.jpg',
     backdropPosition: 'center center',
   },
   {
@@ -52,7 +52,7 @@ export const PROJECTS: ProjectSlide[] = [
     external: false,
     stack: ['Swift', 'macOS 14+', 'MIT'],
     icon: '/assets/floew-icon.png',
-    backdrop: '/assets/floew-preview.png',
-    backdropPosition: 'center 35%',
+    backdrop: '/assets/cover-floew.jpg',
+    backdropPosition: 'center center',
   },
 ]
