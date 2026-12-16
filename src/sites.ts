@@ -24,14 +24,31 @@ export interface ProjectSlide {
  */
 export const PROJECTS: ProjectSlide[] = [
   {
-    id: 'portfolio',
-    category: 'ammararief.dev · Personal Workspace',
+    id: 'main-portfolio',
+    category: 'ammararief.my.id · Main Portfolio',
     headlineLine1: 'M. Ammar R. Arief',
     headlineLine2: 'Software Engineer',
-    title: 'Portfolio',
-    shortLabel: 'Interactive Desktop',
+    title: 'Main Portfolio',
+    shortLabel: 'ammararief.my.id',
     description:
-      'Personal macOS-style desktop portfolio showcasing web platforms, native tools, terminal shell, and engineering work from Makassar.',
+      'Primary developer portfolio & engineering hub — full project archive, experience, tech stack, GitHub activity, and writing.',
+    urlLabel: 'ammararief.my.id',
+    href: 'https://ammararief.my.id/',
+    external: true,
+    stack: ['Next.js', 'TypeScript', 'Cloudflare'],
+    icon: '/assets/marfolio-icon.webp',
+    backdrop: '/assets/cover-main-portfolio.jpg',
+    backdropPosition: 'center center',
+  },
+  {
+    id: 'portfolio',
+    category: 'ammararief.dev · Desktop Portfolio',
+    headlineLine1: 'Portfolio Ala Mac',
+    headlineLine2: 'Interactive macOS Desktop',
+    title: 'Portfolio Ala Mac',
+    shortLabel: 'macOS Desktop OS',
+    description:
+      'Personal macOS-style desktop portfolio with nine working apps, one window manager, terminal shell, and blog.',
     urlLabel: 'portfolio.ammararief.dev',
     href: 'https://portfolio.ammararief.dev',
     repo: 'https://github.com/AmmarArief/ammararief-dev',
