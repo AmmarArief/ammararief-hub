@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { PROJECTS, type ProjectSlide } from './sites'
 
@@ -119,18 +119,27 @@ export default function App() {
   const backdropWrapRef = useRef<HTMLDivElement>(null)
   const progressFillRef = useRef<HTMLSpanElement>(null)
   const didMountRef = useRef(false)
-  const hoverLockUntilRef = useRef(0)
+  const lastHoverPosRef = useRef<{ x: number; y: number } | null>(null)
   const activeIndexRef = useRef(0)
   activeIndexRef.current = activeIndex
 
   const active = PROJECTS[activeIndex] ?? PROJECTS[0]
 
-  const switchTo = useCallback((nextIdx: number, fromHover = false) => {
+  const switchTo = useCallback((nextIdx: number) => {
     if (nextIdx === activeIndexRef.current) return
-    if (fromHover && Date.now() < hoverLockUntilRef.current) return
-    hoverLockUntilRef.current = Date.now() + 620
     setActiveIndex(nextIdx)
   }, [])
+
+  const handleCardHover = useCallback(
+    (nextIdx: number, e: ReactMouseEvent<HTMLButtonElement>) => {
+      if (nextIdx === activeIndexRef.current) return
+      const prev = lastHoverPosRef.current
+      if (prev && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) <= 6) return
+      lastHoverPosRef.current = { x: e.clientX, y: e.clientY }
+      switchTo(nextIdx)
+    },
+    [switchTo],
+  )
 
   const goPrev = useCallback(() => {
     switchTo((activeIndexRef.current - 1 + PROJECTS.length) % PROJECTS.length)
@@ -559,7 +568,8 @@ export default function App() {
                   aria-pressed={isActive}
                   tabIndex={isActive ? -1 : 0}
                   className="glass-hit"
-                  onMouseEnter={() => switchTo(idx, true)}
+                  onMouseEnter={(e) => handleCardHover(idx, e)}
+                  onMouseMove={(e) => handleCardHover(idx, e)}
                   onClick={() => switchTo(idx)}
                 >
                   <ProjectIcon project={project} size={34} />
